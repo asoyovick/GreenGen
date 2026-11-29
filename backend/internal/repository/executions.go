@@ -204,7 +204,7 @@ func (s *DBExecutionStore) UpdateStatus(ctx context.Context, id string, status d
 	_, err = tx.ExecContext(ctx, `
 UPDATE investigation_executions
 SET status=$2, error_code=$3, error_message=$4, updated_at=NOW(),
-    started_at = CASE WHEN $2 IN ('queued','running') AND started_at IS NULL THEN NOW() ELSE started_at END,
+    started_at = CASE WHEN $2 IN ('queued','retrieving','analysing','running') AND started_at IS NULL THEN NOW() ELSE started_at END,
     completed_at = CASE WHEN $2 IN ('completed','failed') THEN NOW() ELSE completed_at END
 WHERE id::text=$1
 `, id, status, nullIfEmpty(errCode), nullIfEmpty(errMsg))
@@ -215,7 +215,7 @@ WHERE id::text=$1
 UPDATE jobs
 SET status=$2, error_code=$3, error_message=$4, engine_job_reference=COALESCE(NULLIF($5,''), engine_job_reference), updated_at=NOW(),
     queued_at = CASE WHEN $2='queued' AND queued_at IS NULL THEN NOW() ELSE queued_at END,
-    started_at = CASE WHEN $2='running' AND started_at IS NULL THEN NOW() ELSE started_at END,
+    started_at = CASE WHEN $2 IN ('retrieving','analysing','running') AND started_at IS NULL THEN NOW() ELSE started_at END,
     completed_at = CASE WHEN $2 IN ('completed','failed') THEN NOW() ELSE completed_at END
 WHERE investigation_execution_id::text=$1
 `, id, status, nullIfEmpty(errCode), nullIfEmpty(errMsg), engineJobRef)
@@ -361,7 +361,7 @@ func (s *MemoryExecutionStore) UpdateStatus(_ context.Context, id string, status
 	ex.ErrorMessage = errMsg
 	now := time.Now().UTC()
 	ex.UpdatedAt = now
-	if (status == domain.ExecutionQueued || status == domain.ExecutionRunning) && ex.StartedAt == nil {
+	if (status == domain.ExecutionQueued || status == domain.ExecutionRetrieving || status == domain.ExecutionAnalysing || status == domain.ExecutionRunning) && ex.StartedAt == nil {
 		ex.StartedAt = &now
 	}
 	if status == domain.ExecutionCompleted || status == domain.ExecutionFailed {

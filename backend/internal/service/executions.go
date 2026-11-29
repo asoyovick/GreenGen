@@ -77,13 +77,25 @@ func (s *ExecutionService) Submit(ctx context.Context, req ExecutionRequest) (Su
 
 	// Attempt engine submission if configured and execution is pending (not pre-failed)
 	if s.engine != nil && created.Status == domain.ExecutionPending {
-		submitCtx := ctx
-		cancel := func() {}
-		if s.EngineTimeout > 0 {
-			submitCtx, cancel = context.WithTimeout(ctx, s.EngineTimeout)
+		var engineJobRef, engStatus string
+		var engErr error
+		for attempt := 0; attempt < 2; attempt++ {
+			submitCtx := ctx
+			cancel := func() {}
+			if s.EngineTimeout > 0 {
+				submitCtx, cancel = context.WithTimeout(ctx, s.EngineTimeout)
+			}
+			engineJobRef, engStatus, engErr = s.engine.Submit(submitCtx, created.ID, strings.TrimSpace(req.InvestigationID), req, inv.Dataset)
+			cancel()
+			if engErr == nil {
+				break
+			}
+			if attempt == 0 && ctx.Err() == nil {
+				time.Sleep(200 * time.Millisecond)
+				continue
+			}
+			break
 		}
-		engineJobRef, engStatus, engErr := s.engine.Submit(submitCtx, created.ID, strings.TrimSpace(req.InvestigationID), req, inv.Dataset)
-		cancel()
 		if engErr != nil {
 			_ = s.store.UpdateStatus(ctx, created.ID, domain.ExecutionFailed, "ENGINE_SUBMISSION_FAILED", fmt.Sprintf("Engine submission failed: %v. No scientific results were generated.", engErr), "")
 			if updated, ok, _ := s.store.Get(ctx, created.ID); ok {
@@ -140,7 +152,11 @@ func mapEngineStatus(status string) (domain.ExecutionStatus, bool) {
 		return domain.ExecutionPending, true
 	case "queued":
 		return domain.ExecutionQueued, true
-	case "running", "analyzing", "retrieving", "processing":
+	case "retrieving":
+		return domain.ExecutionRetrieving, true
+	case "analyzing", "analysing":
+		return domain.ExecutionAnalysing, true
+	case "running", "processing":
 		return domain.ExecutionRunning, true
 	case "completed", "succeeded", "success":
 		return domain.ExecutionCompleted, true

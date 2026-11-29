@@ -144,7 +144,7 @@ Per-cell results must support all MVP measurements:
 - **Provenance/integrity:** no synthetic data is used. Synthetic results (if provided by any source) are rejected and not ingested/served. Ingested results must be from verified, contract-compliant sources; final payload formats (grid/GeoJSON/tiles, richer export formats) remain subject to team agreement (#041/#043/#046/#048).
 
 ### 4.5 Execution statuses (implemented)
-`pending | queued | running | completed | failed`.
+`pending | queued | retrieving | analysing | running | completed | failed` (draft; `retrieving`/`analysing` may be reported by engine/worker for workflow visibility).
 - Submission without engine → `failed` (`ENGINE_UNAVAILABLE`); engine submit accepted → `queued`.
 - Refresh performs best-effort engine sync for non-terminal states. `completed` is set only when verified, non-synthetic results are ingested/persisted; auto-completion without ingested results is not performed. Synthetic results are rejected (`SYNTHETIC_DATA_REJECTED`) and not used.
 - **Real-science finalization:** ingestion must enforce verified provenance and agreed scientific output contracts before serving as finalized scientific results. No synthetic data is used.

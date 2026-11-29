@@ -25,11 +25,13 @@ type Investigation struct {
 type ExecutionStatus string
 
 const (
-	ExecutionPending   ExecutionStatus = "pending"
-	ExecutionQueued    ExecutionStatus = "queued"
-	ExecutionRunning   ExecutionStatus = "running"
-	ExecutionCompleted ExecutionStatus = "completed"
-	ExecutionFailed    ExecutionStatus = "failed"
+	ExecutionPending    ExecutionStatus = "pending"
+	ExecutionQueued     ExecutionStatus = "queued"
+	ExecutionRetrieving ExecutionStatus = "retrieving"
+	ExecutionAnalysing  ExecutionStatus = "analysing"
+	ExecutionRunning    ExecutionStatus = "running"
+	ExecutionCompleted  ExecutionStatus = "completed"
+	ExecutionFailed     ExecutionStatus = "failed"
 )
 
 type InvestigationExecution struct {
