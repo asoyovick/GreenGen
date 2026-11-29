@@ -174,10 +174,11 @@ When a real sample is retrieved, record:
 | Item | Status |
 |---|---|
 | Reproducible extraction procedure | Documented above |
-| Real Kenya sample artifact in repo | **Not committed yet** — requires NASA Earthdata credentials/network access to retrieve; do not substitute synthetic data. |
+| Real CMR discovery metadata (Kenya bbox, 2018-01) | **Committed**: `docs/imerg_cmr_discovery_kenya_2018-01.json` (real NASA CMR metadata; not synthetic observation data) |
+| Real granule data file in repo | **Not committed** — requires NASA Earthdata credentials/network access to download; do not substitute synthetic data. |
 | Sample metadata schema/example | Documented above (shape only; values must be filled from real retrieval) |
 
-> **Action required:** A team member with Earthdata credentials should run the extraction procedure, verify metadata, and commit a small sample metadata/manifest (and small data file if licensing/size permits) or link an approved storage location. Update this section with actual retrieval date, DOI, checksums, and paths.
+> **Action required:** A team member with Earthdata credentials should run the extraction procedure, download a small real Kenya sample, record DOI/checksums/file sizes/variable metadata, and commit a small sample manifest/metadata (and data file if licensing/size permits) or link an approved storage location. Update this section with actual retrieval date, DOI, checksums, and paths.
 
 ## 4. Data quality and limitations
 
