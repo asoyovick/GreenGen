@@ -10,6 +10,7 @@ function fmtStatus(s) {
 }
 
 export default function ExecutionPanel() {
+  const [investigations, setInvestigations] = useState([]);
   const [investigationId, setInvestigationId] = useState("INV-001");
   const [bounds, setBounds] = useState(DEFAULT_BOUNDS);
   const [period, setPeriod] = useState(DEFAULT_PERIOD);
@@ -19,6 +20,19 @@ export default function ExecutionPanel() {
   const [report, setReport] = useState(null);
   const [reportError, setReportError] = useState(null);
   const pollRef = useRef(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.v1.investigations().then((data) => {
+      if (cancelled) return;
+      const list = data?.investigations || [];
+      setInvestigations(list);
+      if (list.length && !list.some((i) => (i.id || i.code) === investigationId)) {
+        setInvestigationId(list[0].id || list[0].code);
+      }
+    }).catch(() => { /* catalogue optional in prototype mode */ });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => () => { if (pollRef.current) clearTimeout(pollRef.current); }, []);
 
@@ -82,8 +96,17 @@ export default function ExecutionPanel() {
       <form onSubmit={onSubmit} className="execution-form">
         <label className="field-label" htmlFor="exec-investigation">Investigation</label>
         <select id="exec-investigation" value={investigationId} onChange={(e) => setInvestigationId(e.target.value)}>
-          <option value="INV-001">INV-001 Precipitation trends</option>
+          {(investigations.length ? investigations : [{ id: "INV-001", name: "Precipitation trends", availability_status: "unknown" }]).map((inv) => {
+            const id = inv.id || inv.code;
+            const label = `${id}${inv.name ? ` ${inv.name}` : ""}${inv.availability_status ? ` (${inv.availability_status})` : ""}`;
+            return <option key={id} value={id}>{label}</option>;
+          })}
         </select>
+        {investigations.length > 0 && (
+          <p className="field-help" role="status">
+            {investigations.filter((i) => i.availability_status === "available").length} available / {investigations.length} catalogued investigations.
+          </p>
+        )}
 
         <div className="field-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
           {["min_lon", "min_lat", "max_lon", "max_lat"].map((k) => (
@@ -116,10 +139,29 @@ export default function ExecutionPanel() {
         )}
         {reportError && <p className="field-help" role="status">Report: {reportError}</p>}
         {report && (
-          <details style={{ marginTop: 8 }}>
-            <summary>Execution report (JSON)</summary>
-            <pre style={{ maxHeight: 240, overflow: "auto", fontSize: 12 }}><code>{JSON.stringify(report, null, 2)}</code></pre>
-          </details>
+          <div style={{ marginTop: 8 }}>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
+              <button
+                type="button"
+                className="button"
+                onClick={() => {
+                  const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `greengen-report-${execution?.id || "execution"}.json`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+              >
+                Export report (JSON)
+              </button>
+            </div>
+            <details>
+              <summary>Execution report (JSON)</summary>
+              <pre style={{ maxHeight: 240, overflow: "auto", fontSize: 12 }}><code>{JSON.stringify(report, null, 2)}</code></pre>
+            </details>
+          </div>
         )}
       </div>
     </section>
